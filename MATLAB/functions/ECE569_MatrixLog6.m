@@ -19,7 +19,7 @@ function expmat = ECE569_MatrixLog6(T)
 [R, p] = ECE569_TransToRp(T);
 omgmat = ECE569_MatrixLog3(R);
 if isequal(omgmat, zeros(3))
-    expmat = [zeros(3), T(1: 3, 4); 0, 0, 0, 0];
+    expmat = [zeros(3), T(1:3, 4); 0, 0, 0, 0];
 else
     theta = acos((trace(R) - 1) / 2);
     expmat = [omgmat, (eye(3) - omgmat / 2 ...

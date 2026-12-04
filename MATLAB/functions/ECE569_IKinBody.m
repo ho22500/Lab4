@@ -47,14 +47,18 @@ i = 0;
 maxiterations = 20;
 % TODO: calculate Vb
 % Hint: you will need to use four of the ECE569 functions from earlier
-% Vb = ...
+Tsb = ECE569_FKinBody(M, Blist, thetalist);
+Jb = ECE569_JacobianBody(Blist, thetalist);
+Vb = ECE569_se3ToVec(ECE569_MatrixLog6(ECE569_TransInv(Tsb)*T));
 err = norm(Vb(1: 3)) > eomg || norm(Vb(4: 6)) > ev;
 while err && i < maxiterations
     % TODO: update thetalist
     % Hint: the psuedo-inverse is given in MATLAB by pinv()
-    % thetalist = thetalist + ...
+    thetalist = thetalist + pinv(Jb)*Vb;
     i = i + 1;
-    % Vb = ...
+    Tsb = ECE569_FKinBody(M, Blist, thetalist);
+    Jb = ECE569_JacobianBody(Blist, thetalist);
+    Vb = ECE569_se3ToVec(ECE569_MatrixLog6(ECE569_TransInv(Tsb)*T));
     err = norm(Vb(1: 3)) > eomg || norm(Vb(4: 6)) > ev;
 end
 success = ~ err;

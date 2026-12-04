@@ -31,7 +31,7 @@ c = d/tfinal;
 % normalized trapezoidal curve
 g = @(t, T, ta) (T/(T-ta))*((t < ta) .* (t / ta) + (t >= ta & t <= (T - ta)) .* 1 + (t > (T - ta)) .* ((T - t) / ta));
 
-dt = 0.002;
+dt = 0.001;
 t = 0:dt:tfinal;
 alpha = ones(size(t)) * t_0_2pi(1);
 for i=1:length(t)-1
@@ -40,6 +40,7 @@ for i=1:length(t)-1
     alpha(i+1) = alpha(i) + c*g(t(i), tfinal, 0.5)/sqrt(xdot^2 + ydot^2)*dt;
 end
 
+figure(1)
 plot(t,alpha,'LineWidth',2); title('Plot of \alpha(t)');
 grid on; xlabel('time (s)'); ylabel('\alpha(t)');
 yline(T,'k--','LineWidth',2); 
@@ -64,6 +65,7 @@ t = (0:N-1)*dt;
 tfinal = t(end);
 
 %[text] Plot the speed of the trajectory as function of time.
+figure(2)
 v = sqrt( (diff(x)/dt).^2 + (diff(y)/dt).^2 );
 plot(dt:dt:tfinal,v,'LineWidth',3); hold on;
 yline(c,'k--'); 
@@ -120,9 +122,9 @@ theta0 = deg2rad([-51.0 -85.09 -125.84 -149.22 -51.0 0.0])';
 % from end effector frame {b} to the base frame {s} at t=0: Tsb(0)
 
 % TODO: implement ECE569_FKinSpace and ECE569_FKinBody
-T0_space = ECE569_FKinSpace(M,S,theta0)
-T0_body = ECE569_FKinBody(M,B,theta0)
-T0_space-T0_body
+T0_space = ECE569_FKinSpace(M,S,theta0);
+T0_body = ECE569_FKinBody(M,B,theta0);
+T0_space-T0_body;
 T0 = T0_body;
 %[text] Calculate Tsd at every time step.
 % Calculate Tsd(t) for t=0 to t=tfinal
@@ -130,10 +132,11 @@ T0 = T0_body;
 N = length(t);
 Tsd = zeros(4,4,N);
 for i=1:N
-    % Tsd(:,:,i) = ...
+    Tsd(:,:,i) = T0 * [eye(3) [x(i); y(i); 0]; 0 0 0 1];
 end
 %%
 %[text] (Plot (x,y,z) in the s frame
+figure(3)
 xs = Tsd(1,4,:);
 ys = Tsd(2,4,:);
 zs = Tsd(3,4,:);
@@ -172,10 +175,10 @@ f = waitbar(0,['Inverse Kinematics (1/',num2str(N),') complete.']);
 
 for i=2:N
     % TODO: use previous solution as current guess
-    % initialguess = ...
+    initialguess = thetaAll;
 
     % TODO: calculate thetaSol for Tsd(:,:,i) with initial guess
-    % [thetaSol, success] = ...
+    [thetaSol, success] = ECE569_IKinBody(B, M, Tsd(:,:,i), initialguess(:,i-1), 0.01, 0.001);
     if (~success)
         close(f);
         error('Error. \nCould not perform IK at index %d.',i)
@@ -187,6 +190,7 @@ close(f);
 %%
 %[text] Verify that the joint angles don't change very much
 dj = diff(thetaAll');
+figure(4)
 plot(t(1:end-1), dj)
 title('First Order Difference in Joint Angles')
 legend('J1','J2','J3','J4','J5','J6','Location','northeastoutside')
@@ -198,9 +202,10 @@ ylabel('first order difference')
 actualTsd = zeros(4,4,N);
 for i=1:N
     % TODO: use forward kinematics to calculate Tsd from our thetaAll
-    % actualTsd(:,:,i) = ... 
+    actualTsd(:,:,i) = ECE569_FKinBody(M, B, thetaAll(:,i));
 end
 
+figure(5)
 xs = actualTsd(1,4,:);
 ys = actualTsd(2,4,:);
 zs = actualTsd(3,4,:);
@@ -218,12 +223,15 @@ grid on
 hold off
 %%
 %[text] Verify that the end effector does not enter a kinematic singularity, by plotting the mu3 manipulability measure
+
 mu3s = zeros(N,1);
 for i=1:N
-    Jb = ...                  % calculate body jacobian for thetaAll(:, i)
-    Jv = ...                  % get the last three rows of Jb
-    mu3s(i) = sqrt(det(...)); % mu3 = sqrt(det(Jv Jv^T))
+    Jb = ECE569_JacobianBody(B, thetaAll(:,i)); % calculate body jacobian for thetaAll(:, i)
+    Jv = Jb(4:6,:); % get the last three rows of Jb
+    mu3s(i) = sqrt(det(Jv*Jv')); % mu3 = sqrt(det(Jv Jv^T))
 end
+
+figure(6)
 plot(t, mu3s)
 title('Manipulability')
 grid on
@@ -238,5 +246,5 @@ led = ones(N,1);
 data = [t' thetaAll' led];
 
 % TODO: change the csv filename to your purdue ID
-% writematrix(data, 'ldihel.csv')
+writematrix(data, 'ho225.csv')
 % writematrix(data, 'ldihel_bonus.csv') % only need to submit the bonus trajectory to Brightspace

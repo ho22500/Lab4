@@ -19,12 +19,14 @@ function T = ECE569_MatrixExp6(se3mat)
 %         0    1.0000    0.0000    3.0000
 %         0         0         0    1.0000 
 
-omgtheta = ECE569_so3ToVec(se3mat(1: 3, 1: 3));
+omgtheta = ECE569_so3ToVec(se3mat(1:3, 1:3));
 if ECE569_NearZero(norm(omgtheta))
-    % T = ...
+    T = [eye(3), se3mat(1:3, 4); 0 0 0 1];
 else
     [~, theta] = ECE569_AxisAng3(omgtheta);
-    omgmat = se3mat(1: 3, 1: 3) / theta; 
-    % T = ...
+    omgmat = se3mat(1:3, 1:3) / theta; 
+    R = eye(3) + sin(theta)*omgmat + (1 - cos(theta))*omgmat^2;
+    p = (eye(3)*theta + (1-cos(theta))*omgmat + (theta-sin(theta))*omgmat^2)*se3mat(1:3,4)/theta;
+    T = [R p; 0 0 0 1];
 end
 end

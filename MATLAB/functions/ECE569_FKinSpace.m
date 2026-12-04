@@ -25,7 +25,16 @@ function T = ECE569_FKinSpace(M, Slist, thetalist)
 %         0         0         0    1.0000
 
 T = M;
-for i = size(thetalist, 1): -1: 1
-    % T = ... * T;
+for i = size(thetalist, 1):-1:1
+    w = Slist(1:3,i)/norm(Slist(1:3,i));
+    v = Slist(4:6,i);
+    theta = thetalist(i);
+    if (norm(w) == 1)
+        so3mat = ECE569_VecToso3(w);
+        w_exp = eye(3) + sin(theta)*so3mat + (1 - cos(theta))*so3mat^2;
+        T = [w_exp (eye(3)-w_exp)*cross(w,v)+w*w'*v*theta; 0 0 0 1 ] * T;
+    else
+        T = [eye(3) v*theta; 0 0 0 1] * T;
+    end
 end
 end
